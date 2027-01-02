@@ -41,11 +41,44 @@ Use Laravel Cloud for the database, Redis, queue worker, and scheduled-task conf
 
 ### Database and queue
 
-Configure the production database and queue settings through Laravel Cloud or environment variables. Do not use the local SQLite database in production.
+Laravel Cloud production should use MySQL. Local development may use Neon PostgreSQL through the named `neon` connection.
+
+Add the Neon URL only to environments that need Neon access:
+
+```dotenv
+NEON_DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+NEON_DB_SSLMODE=require
+```
+
+Laravel Cloud production can use its normal MySQL variables:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_URL=
+DB_HOST=
+DB_PORT=3306
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+```
+
+Do not use the local SQLite database in production. Do not put Neon and MySQL credentials in the same application connection when both databases are meant to be separate environments.
+
+The repository includes `app:copy-neon-to-mysql` for a resumable application-data copy. It uses Laravel database connections and standard Eloquent/table APIs rather than PostgreSQL or MySQL SQL dumps.
+
+Before running the copy command:
+
+1. Run migrations against the MySQL target.
+2. Confirm `NEON_DATABASE_URL` points to the source Neon database.
+3. Confirm `DB_CONNECTION=mysql` and the MySQL target credentials are correct.
+4. Run `php artisan app:copy-neon-to-mysql --chunk=500`.
+5. Verify counts and financial totals after the copy.
+
+The command copies application records in foreign-key-safe order. It defers `users.current_team_id` until teams exist. It does not copy cache, queue jobs, sessions, or password-reset records.
 
 Recommended production services:
 
-- Managed production database
+- Managed production MySQL database
 - Redis for cache and queues if the Laravel Cloud plan supports it
 - Dedicated queue worker
 - Scheduled task runner
@@ -126,8 +159,10 @@ Required implementation decisions:
 - [ ] Create or connect the Laravel Cloud project.
 - [ ] Connect the BillFlow repository and select the production branch.
 - [ ] Configure the production PHP, Composer, Node, and build settings.
-- [ ] Provision a production database.
+- [ ] Provision a Laravel Cloud production MySQL database.
+- [ ] Set `DB_CONNECTION=mysql` and the Laravel Cloud MySQL credentials.
 - [ ] Run production migrations.
+- [ ] If migrating existing local Neon data, run migrations on MySQL first and then run `php artisan app:copy-neon-to-mysql --chunk=500`.
 - [ ] Seed required subscription plans or import plan configuration.
 - [ ] Configure `APP_KEY`, `APP_URL`, and all production secrets.
 - [ ] Configure the queue connection and start a queue worker.
