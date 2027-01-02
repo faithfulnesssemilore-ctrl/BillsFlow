@@ -158,6 +158,10 @@ Required implementation decisions:
 
 - [ ] Create or connect the Laravel Cloud project.
 - [ ] Connect the BillFlow repository and select the production branch.
+- [ ] Enable Deploy hook in Laravel Cloud under Settings > Deployments.
+- [ ] Add the Laravel Cloud deploy hook URL to GitHub as repository secret `LARAVEL_CLOUD_DEPLOY_HOOK`.
+- [ ] Confirm GitHub Actions workflow `CI` passes on `main` before deployments.
+- [ ] Confirm GitHub Actions workflow `Deploy to Laravel Cloud` receives the successful commit hash.
 - [ ] Configure the production PHP, Composer, Node, and build settings.
 - [ ] Provision a Laravel Cloud production MySQL database.
 - [ ] Set `DB_CONNECTION=mysql` and the Laravel Cloud MySQL credentials.

@@ -1,0 +1,40 @@
+name: Deploy to Laravel Cloud
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    branches:
+      - main
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laravel-cloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "LARAVEL_CLOUD_DEPLOY_HOOK is not configured."
+            exit 1
+          fi
+
+      - name: Deploy exact successful commit
+        env:
+          DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
+          COMMIT_HASH: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          curl --fail-with-body --silent --show-error --request POST \
+            "${DEPLOY_HOOK}?commit_hash=${COMMIT_HASH}"
